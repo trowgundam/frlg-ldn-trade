@@ -33,6 +33,16 @@ from frlgsim import barrier as lsmod_barrier, pia_connect  # noqa: E402
 _START = time.monotonic()   # session origin for the elapsed-time stamp on every log line
 
 
+def parse_u16(value):
+    try:
+        parsed = int(value, 16 if value.lower().startswith("0x") else 10)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected a decimal or 0x-prefixed integer, got {value!r}")
+    if not 0 <= parsed <= 0xFFFF:
+        raise argparse.ArgumentTypeError(f"expected a value from 0 to 65535, got {parsed}")
+    return parsed
+
+
 class _Log:
     """Two-level console logger. Calling it prints a DETAIL line (only with --verbose); .info()
     prints a clean, identifier-free MILESTONE line (only WITHOUT --verbose). So a default run
@@ -88,8 +98,10 @@ def make_engine(args, lg):
     offered_slots = parse_slots(args.slots, args.trades, len(party))
     lp = linkplayer.LinkPlayer(
         name=args.ot,
+        trainer_id=args.tid | (args.sid << 16),
         version=linkplayer.VERSION_FIRE_RED if args.version == "firered"
         else linkplayer.VERSION_LEAF_GREEN,
+        gender=0 if args.gender == "male" else 1,
     )
     elog = _Log(lg.verbose, "  [trade]")   # engine detail lines get the "  [trade]" tag
     # anim_delay None -> the engine uses DEFAULT_ANIM_FRAMES (the wire-measured wireless DoTradeAnim
@@ -369,6 +381,14 @@ def main():
                     help="wire mpId / gLocalLinkPlayerId (joiner = 1 = RIGHT seat; the only valid "
                          "value - mpId 0 is the host/parent) [trade.c:1816; link_rfu_2.c:1633-1638]")
     ap.add_argument("--ot", default="EMU", help="sim trainer / OT name (LinkPlayer)")
+    ap.add_argument("--tid", type=parse_u16, default=0x8822,
+                    help="public trainer ID sent in connection metadata (decimal or 0x-prefixed; "
+                         "default 34850)")
+    ap.add_argument("--sid", type=parse_u16, default=0x47ED,
+                    help="secret trainer ID sent in the LinkPlayer record (decimal or 0x-prefixed; "
+                         "default 18413)")
+    ap.add_argument("--gender", choices=("male", "female"), default="male",
+                    help="trainer gender sent in connection metadata (default male)")
     ap.add_argument("--version", choices=("firered", "leafgreen"), default="leafgreen")
     ap.add_argument("--anim-delay", type=int, default=None,
                     help="frames to wait after START_TRADE before READY_FINISH "

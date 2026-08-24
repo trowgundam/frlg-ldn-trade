@@ -56,7 +56,8 @@ ACTIVITY_TRADE = 0x04                    # gRfuGameData.activity for a trade [li
 
 
 def build_game_data(version_low, trainer_id, ot_name, *, language=linkplayer.LANGUAGE_ENGLISH,
-                    activity=ACTIVITY_TRADE, started=True, partner_info=b"\x00\x00\x00\x00"):
+                    gender=0, activity=ACTIVITY_TRADE, started=True,
+                    partner_info=b"\x00\x00\x00\x00"):
     """Construct the 26-byte NI game-data src for rfu_NI_CreateConnectionAllSlots
     (&gRfuLinkStatus->my.serialNo, dataSize 26) from OUR sim identity, NOT hardcoded reference-capture bytes:
         serialNo(2 LE) + gname[15] + uname[9]
@@ -74,7 +75,7 @@ def build_game_data(version_low, trainer_id, ot_name, *, language=linkplayer.LAN
     rgd[4:8] = bytes(partner_info[:4]).ljust(4, b"\x00")       # partnerInfo[RFU_CHILD_MAX]
     rgd[8:10] = (0).to_bytes(2, "little")                      # tradeSpecies:10 | tradeType:6
     rgd[10] = (activity & 0x7F) | ((1 if started else 0) << 7) # activity:7 | startedActivity:1
-    rgd[11] = 0                                                # playerGender:1 | tradeLevel:7
+    rgd[11] = gender & 1                                       # playerGender:1 | tradeLevel:7
     rgd[12] = 0                                                # padding
     gname = bytes(rgd).ljust(15, b"\x00")                      # gname[RFU_GAME_NAME_LENGTH + 2] = 15
     uname = charmap.encode(ot_name, width=9, pad=0x00)         # uname[RFU_USER_NAME_LENGTH + 1] = 9

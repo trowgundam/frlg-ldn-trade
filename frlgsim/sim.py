@@ -644,7 +644,8 @@ class Sim:
         self._ni_built = True
         lp = getattr(self.engine, "lp", None) or linkplayer.LinkPlayer()
         src = ni.build_game_data(version_low=lp.version & 0xFF,
-                                 trainer_id=lp.trainer_id & 0xFFFF, ot_name=lp.name)
+                                 trainer_id=lp.trainer_id & 0xFFFF, ot_name=lp.name,
+                                 language=lp.language, gender=lp.gender)
         self._ni = ni.NISender(src)
 
     def _gba_frame(self):
